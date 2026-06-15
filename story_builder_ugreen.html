@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Story Builder — UGREEN</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:Cairo,sans-serif; background:#f0f5f0; color:#111; direction:rtl; min-height:100vh; }
+  .app { max-width:500px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; font-weight:900; text-align:center; margin-bottom:16px; color:#1B7A3D; }
+  .preview-box { width:100%; aspect-ratio:9/16; border-radius:16px; overflow:hidden;
+    border:2px solid #cfe8d4; margin-bottom:16px; background:#fff;
+    box-shadow:0 4px 24px rgba(27,122,61,0.12); }
+  canvas { width:100%; height:100%; display:block; }
+  .card { background:#fff; border:1px solid #e0ece0; border-radius:16px; padding:16px; margin-bottom:12px; box-shadow:0 1px 6px rgba(27,122,61,0.04); }
+  .card-title { font-size:12px; color:#1B7A3D; margin-bottom:12px; font-weight:700; letter-spacing:1px; }
+  .upload-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    padding:14px; border-radius:12px; border:2px dashed #1B7A3D; background:rgba(27,122,61,0.05);
+    color:#1B7A3D; font-size:15px; font-weight:700; font-family:Cairo,sans-serif; cursor:pointer; }
+  .upload-btn:active { background:rgba(27,122,61,0.12); }
+  .upload-btn.uploaded { border-color:#0d5a28; background:rgba(13,90,40,0.08); color:#0d5a28; }
+  .field { margin-bottom:10px; }
+  .field label { font-size:12px; color:#999; display:block; margin-bottom:5px; }
+  .field input { width:100%; padding:11px 13px; background:#fafafa; border:1px solid #e0ece0;
+    border-radius:10px; color:#111; font-family:Cairo,sans-serif; font-size:14px; outline:none; }
+  .field input:focus { border-color:#1B7A3D; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .save-btn { width:100%; padding:15px; border-radius:14px; border:none;
+    background:linear-gradient(135deg,#1B7A3D,#3fae66); color:#fff;
+    font-size:16px; font-weight:900; font-family:Cairo,sans-serif; cursor:pointer;
+    box-shadow:0 4px 16px rgba(27,122,61,0.3); }
+  .save-btn:active { transform:scale(0.98); }
+  .save-btn:disabled { opacity:0.6; }
+  .status { text-align:center; font-size:13px; color:#1B7A3D; margin-top:8px; min-height:20px; font-weight:700; }
+  .ios-hint { background:#eefcf0; border:1px solid #c0e0c0; border-radius:12px; padding:12px;
+    font-size:12px; color:#1B7A3D; line-height:1.6; margin-top:8px; display:none; }
+  .ios-hint.show { display:block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🍃 UGREEN — Story Builder</h1>
+
+  <div class="preview-box" id="preview-box">
+    <canvas id="story-canvas"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📷 صورة المنتج</div>
+    <input type="file" accept="image/*" id="img-input" style="display:none;" onchange="handleImage(event)">
+    <button class="upload-btn" id="upload-btn" type="button" onclick="document.getElementById('img-input').click()">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span id="file-label">اضغط لاختيار صورة</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📦 المنتج</div>
+    <div class="field"><label>اسم المنتج</label><input type="text" id="prod-name" value="UGREEN Power Bank" oninput="update()" dir="ltr"></div>
+    <div class="field"><label>الوصف بالعربي</label><input type="text" id="prod-sub" value="شحن سريع وقوي لجميع أجهزتك" oninput="update()" dir="rtl"></div>
+    <div class="grid2">
+      <div class="field"><label>السعر</label><input type="text" id="prod-price" value="45,000" oninput="update()" dir="ltr"></div>
+      <div class="field"><label>العملة</label><input type="text" id="prod-currency" value="دينار عراقي" oninput="update()" dir="rtl"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ المواصفات (3 حبات)</div>
+    <div class="field"><input type="text" id="feat1" value="شحن سريع 100W" oninput="update()" dir="rtl"></div>
+    <div class="field"><input type="text" id="feat2" value="بطارية 20000mAh" oninput="update()" dir="rtl"></div>
+    <div class="field"><input type="text" id="feat3" value="منافذ متعددة USB-C" oninput="update()" dir="rtl"></div>
+  </div>
+
+  <button class="save-btn" id="btn-dl" onclick="downloadPNG()">⬇️ حفظ الستوري</button>
+  <div class="status" id="status-msg"></div>
+  <div class="ios-hint" id="ios-hint">📱 <strong>للحفظ على آيفون:</strong><br>اضغط مطولاً على الصورة ← Save to Photos</div>
+</div>
+
+<script>
+const W=1080, H=1920;
+let currentImg=null;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+
+function handleImage(e){
+  const file=e.target.files[0]; if(!file)return;
+  document.getElementById('upload-btn').classList.add('uploaded');
+  document.getElementById('file-label').textContent='✅ '+file.name;
+  const reader=new FileReader();
+  reader.onload=ev=>{ const img=new Image(); img.onload=()=>{currentImg=img;update();}; img.src=ev.target.result; };
+  reader.readAsDataURL(file);
+}
+
+function getVals(){
+  return {
+    name: document.getElementById('prod-name').value,
+    sub: document.getElementById('prod-sub').value,
+    price: document.getElementById('prod-price').value,
+    currency: document.getElementById('prod-currency').value,
+    f1: document.getElementById('feat1').value,
+    f2: document.getElementById('feat2').value,
+    f3: document.getElementById('feat3').value,
+  };
+}
+
+function rrPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+function rr(ctx,x,y,w,h,r,fill){rrPath(ctx,x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+
+// Draw UGREEN logo: 4 leaf-like shapes forming an "H"/grain pattern
+function drawLogo(ctx,cx,cy,scale,s,color){
+  ctx.save();
+  ctx.translate(cx*s,cy*s);
+  ctx.scale(scale*s,scale*s);
+
+  // White circle background
+  ctx.beginPath();
+  ctx.arc(0,0,75,0,Math.PI*2);
+  ctx.fillStyle='#ffffff';
+  ctx.fill();
+
+  ctx.fillStyle=color;
+
+  // Top-left leaf (pointed left, curves into column)
+  ctx.beginPath();
+  ctx.moveTo(-27,-55);
+  ctx.lineTo(-27,-13);
+  ctx.bezierCurveTo(-27,2,-19,12,-6,22);
+  ctx.lineTo(-6,-55);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom-left leaf
+  ctx.beginPath();
+  ctx.moveTo(-27,28);
+  ctx.lineTo(-27,55);
+  ctx.bezierCurveTo(-27,58,-25,58,-22,58);
+  ctx.lineTo(-6,58);
+  ctx.lineTo(-6,22);
+  ctx.bezierCurveTo(-19,12,-27,2,-27,28);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top-right leaf (mirror of top-left)
+  ctx.beginPath();
+  ctx.moveTo(27,-55);
+  ctx.lineTo(27,-13);
+  ctx.bezierCurveTo(27,2,19,12,6,22);
+  ctx.lineTo(6,-55);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom-right leaf (mirror of bottom-left)
+  ctx.beginPath();
+  ctx.moveTo(27,28);
+  ctx.lineTo(27,55);
+  ctx.bezierCurveTo(27,58,25,58,22,58);
+  ctx.lineTo(6,58);
+  ctx.lineTo(6,22);
+  ctx.bezierCurveTo(19,12,27,2,27,28);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawStory(ctx,v,s,img){
+  const GRN='#1B7A3D', LGRN='#3fae66', WH='#ffffff', BK='#1a1a1a', LT='#f5faf6';
+
+  // ── BACKGROUND white/light green ──
+  ctx.fillStyle=WH; ctx.fillRect(0,0,W*s,H*s);
+
+  // ── FLOWING WAVE LINES (top) ──
+  function wave(yOff, amp, color, alpha, lw){
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.strokeStyle=color; ctx.lineWidth=lw*s;
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=10){
+      const y=yOff + Math.sin(x/180)*amp;
+      if(x===0) ctx.moveTo(x*s,y*s); else ctx.lineTo(x*s,y*s);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+  for(let i=0;i<8;i++){
+    wave(60+i*22, 50, i%2===0?'#7fd0a0':'#bfe8cf', 0.35, 2);
+  }
+
+  // bottom waves
+  for(let i=0;i<8;i++){
+    wave(H-180+i*22, 50, i%2===0?'#7fd0a0':'#bfe8cf', 0.3, 2);
+  }
+
+  // ── BRAND NAME top-right, black glowing ──
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,0.5)'; ctx.shadowBlur=18*s;
+  ctx.fillStyle='#000000'; ctx.font=`900 ${52*s}px Arial,sans-serif`;
+  ctx.fillText('UGREEN', (W-60)*s, 90*s);
+  ctx.shadowColor='rgba(60,60,60,0.6)'; ctx.shadowBlur=30*s;
+  ctx.fillStyle='#1a1a1a';
+  ctx.fillText('UGREEN', (W-60)*s, 90*s);
+  ctx.restore();
+
+  // ── PRODUCT NAME ──
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillStyle=GRN; ctx.font=`900 ${62*s}px Cairo,Arial`;
+  ctx.fillText(v.name, W*s/2, 250*s);
+
+  ctx.fillStyle='#444'; ctx.font=`400 ${34*s}px Cairo,Arial`;
+  ctx.fillText(v.sub, W*s/2, 332*s);
+
+  // ── PRODUCT IMAGE ──
+  const imgX=70*s, imgY=420*s, imgW=(W-140)*s, imgH=760*s, imgR=30*s;
+
+  ctx.shadowColor='rgba(27,122,61,0.15)'; ctx.shadowBlur=35*s; ctx.shadowOffsetY=12*s;
+  rr(ctx,imgX,imgY,imgW,imgH,imgR,'#f5faf6');
+  ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+
+  if(img){
+    ctx.save();
+    rrPath(ctx,imgX,imgY,imgW,imgH,imgR); ctx.clip();
+    const ar=img.width/img.height, car=imgW/imgH;
+    let dx,dy,dw,dh;
+    if(ar>car){dh=imgH;dw=dh*ar;dx=imgX-(dw-imgW)/2;dy=imgY;}
+    else{dw=imgW;dh=dw/ar;dx=imgX;dy=imgY-(dh-imgH)/2;}
+    ctx.drawImage(img,dx,dy,dw,dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle='#bbb'; ctx.font=`400 ${28*s}px Cairo,Arial`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('اضغط لاختيار صورة المنتج', W*s/2, imgY+imgH/2);
+  }
+
+  ctx.strokeStyle='rgba(27,122,61,0.15)'; ctx.lineWidth=2*s;
+  rrPath(ctx,imgX,imgY,imgW,imgH,imgR); ctx.stroke();
+
+  // ── SPEC PILLS ──
+  const feats=[v.f1,v.f2,v.f3].filter(Boolean);
+  ctx.font=`700 ${25*s}px Cairo,Arial`;
+  const ph=58*s, pp=32*s, pg=16*s;
+  const pws=feats.map(f=>ctx.measureText(f).width+pp*2);
+  const tw=pws.reduce((a,b)=>a+b,0)+pg*(feats.length-1);
+  let px=(W*s-tw)/2;
+  const pillY=imgY+imgH+36*s;
+  feats.forEach((f,i)=>{
+    rr(ctx,px,pillY,pws[i],ph,ph/2,'rgba(27,122,61,0.08)');
+    ctx.strokeStyle=GRN; ctx.lineWidth=1.5*s;
+    rrPath(ctx,px,pillY,pws[i],ph,ph/2); ctx.stroke();
+    ctx.fillStyle=GRN; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(f, px+pws[i]/2, pillY+ph/2);
+    px+=pws[i]+pg;
+  });
+
+  // ── PRICE CARD ──
+  const pY=pillY+ph+36*s;
+  const pG=ctx.createLinearGradient(60*s,pY,(W-60)*s,pY+220*s);
+  pG.addColorStop(0,GRN); pG.addColorStop(1,LGRN);
+  ctx.shadowColor='rgba(27,122,61,0.3)'; ctx.shadowBlur=25*s;
+  rr(ctx,60*s,pY,(W-120)*s,220*s,28*s,pG);
+  ctx.shadowBlur=0;
+
+  // shine top
+  const shine=ctx.createLinearGradient(60*s,pY,60*s,pY+70*s);
+  shine.addColorStop(0,'rgba(255,255,255,0.18)'); shine.addColorStop(1,'transparent');
+  rr(ctx,70*s,pY+8*s,(W-140)*s,70*s,18*s,shine);
+
+  ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font=`400 ${26*s}px Cairo,Arial`;
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText('السعر الحصري',W*s/2,pY+24*s);
+
+  ctx.fillStyle=WH; ctx.font=`900 ${86*s}px Cairo,Arial`;
+  ctx.fillText(v.price,W*s/2,pY+58*s);
+
+  ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.font=`700 ${30*s}px Cairo,Arial`;
+  ctx.fillText(v.currency,W*s/2,pY+158*s);
+
+  // ── CTA ──
+  const ctaY=pY+260*s;
+  ctx.strokeStyle=GRN; ctx.lineWidth=2.5*s;
+  rrPath(ctx,80*s,ctaY,(W-160)*s,88*s,44*s); ctx.stroke();
+  ctx.fillStyle='rgba(27,122,61,0.06)'; ctx.fill();
+  ctx.fillStyle=GRN; ctx.font=`900 ${32*s}px Cairo,Arial`;
+  ctx.textBaseline='middle';
+  ctx.fillText('📲 تواصل معنا الآن',W*s/2,ctaY+44*s);
+
+  ctx.fillStyle='#999'; ctx.font=`400 ${22*s}px Cairo,Arial`;
+  ctx.textBaseline='top';
+  ctx.fillText('راسلنا عبر الرسائل المباشرة',W*s/2,ctaY+108*s);
+}
+
+function update(){
+  const box=document.getElementById('preview-box');
+  const canvas=document.getElementById('story-canvas');
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const dw=box.clientWidth, dh=box.clientHeight;
+  canvas.width=dw*dpr; canvas.height=dh*dpr;
+  canvas.style.width=dw+'px'; canvas.style.height=dh+'px';
+  drawStory(canvas.getContext('2d'),getVals(),(dw*dpr)/W,currentImg);
+}
+
+function downloadPNG(){
+  const btn=document.getElementById('btn-dl'), msg=document.getElementById('status-msg'), hint=document.getElementById('ios-hint');
+  btn.textContent='⏳ جاري التصدير...'; btn.disabled=true;
+  const off=document.createElement('canvas'); off.width=W; off.height=H;
+  drawStory(off.getContext('2d'),getVals(),1,currentImg);
+  setTimeout(()=>{
+    const dataUrl=off.toDataURL('image/png');
+    if(isIOS){
+      const win=window.open();
+      win.document.write('<html><body style="margin:0;background:#000"><img src="'+dataUrl+'" style="width:100%;display:block"><p style="font-family:sans-serif;text-align:center;padding:16px;color:#1B7A3D;font-size:15px">اضغط مطولاً على الصورة ← Save to Photos 📱</p></body></html>');
+      win.document.close(); hint.classList.add('show');
+    } else {
+      const a=document.createElement('a'); a.download='story_ugreen.png'; a.href=dataUrl; a.click();
+    }
+    btn.textContent='⬇️ حفظ الستوري'; btn.disabled=false;
+    msg.textContent='✅ تم!'; setTimeout(()=>{msg.textContent='';hint.classList.remove('show');},6000);
+  },300);
+}
+
+window.addEventListener('resize',update);
+window.addEventListener('load',()=>setTimeout(update,300));
+</script>
+</body>
+</html>
